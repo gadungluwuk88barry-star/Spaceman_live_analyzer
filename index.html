@@ -96,10 +96,7 @@ function saveRound(id, multiplier, settledAt) {
     $("outcome").textContent = band === "low" ? "Di bawah 2x" : band === "medium" ? "2x–9.99x" : band === "high" ? "10x atau lebih" : band;
     $("outcome").className = "pill " + band;
     $("settled").textContent = "Putaran: " + (r.id || "—") + " · " + fmtTime(r.settledAt);
-    if (r.id && r.id !== lastId && Number.isFinite(value)) {
-      lastId = r.id;
-      rounds.unshift(value);
-      rounds = rounds.slice(0, 20);
+    SaveRound()
     }
     const n = rounds.length;
     $("count").textContent = n;
