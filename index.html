@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>Spaceman Live Analyzer</title>
+  <style>
+    :root{color-scheme:dark;--bg:#0b1220;--panel:#141f31;--muted:#9aabc2;--line:#26364d;--cyan:#53d6d0;--white:#f4f7fb}
+    *{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101c30,#080d17);font:16px system-ui,Arial,sans-serif;color:var(--white);min-height:100vh}
+    main{max-width:760px;margin:auto;padding:22px 16px 40px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+    h1{font-size:25px;margin:4px 0}.sub,.muted{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px}
+    .hero{text-align:center;padding:25px 18px}.mult{font-size:56px;font-weight:800;letter-spacing:-2px;color:var(--cyan);margin:6px 0}
+    .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:5px 11px;color:var(--muted);font-size:13px}
+    button{background:var(--cyan);border:0;border-radius:12px;padding:12px 17px;font-weight:700;color:#07151a;font-size:15px}
+    button:disabled{opacity:.55}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .stat{background:#0d1727;border-radius:12px;padding:13px;text-align:center}.stat strong{display:block;font-size:22px;margin-top:5px}
+    .history{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.chip{background:#0d1727;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-weight:700}
+    .low{color:#ff9c9c}.medium{color:#ffd27a}.high{color:#76e4ae}.notice{font-size:13px;line-height:1.55;color:var(--muted)}
+    #status{font-size:13px;color:var(--muted)}footer{margin-top:20px}
+    @media(max-width:420px){.stats{grid-template-columns:1fr 1fr}.mult{font-size:48px}}
+  </style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div><h1>🚀 Spaceman Live Analyzer</h1><div class="sub">Pemantau hasil terbaru dari LynxMetrics</div></div>
+    <span class="pill">LIVE DATA</span>
+  </div>
+
+  <section class="panel hero">
+    <div class="muted">Multiplier terakhir</div>
+    <div class="mult" id="multiplier">—</div>
+    <div id="outcome" class="pill">Menunggu data</div>
+    <p class="muted" id="settled">Belum ada data yang dimuat</p>
+    <div class="row" style="justify-content:center">
+      <button id="refresh">Muat data terbaru</button>
+      <span id="status">Belum terhubung</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Ringkasan riwayat sesi</h2>
+    <div class="stats">
+      <div class="stat"><span class="muted">Jumlah data</span><strong id="count">0</strong></div>
+      <div class="stat"><span class="muted">Rata-rata</span><strong id="average">—</strong></div>
+      <div class="stat"><span class="muted">Tertinggi</span><strong id="highest">—</strong></div>
+    </div>
+    <h3>Multiplier yang diterima</h3>
+    <div class="history" id="history"><span class="muted">Belum ada riwayat.</span></div>
+  </section>
+
+  <section class="panel">
+    <h2>Analisis deskriptif</h2>
+    <p id="analysis" class="muted">Data akan dianalisis setelah hasil pertama diterima.</p>
+    <p class="notice">Penting: hasil Spaceman bersifat acak. Riwayat dan statistik hanya menggambarkan putaran yang sudah terjadi, bukan memprediksi atau menjamin hasil putaran berikutnya. Jangan gunakan sebagai dasar taruhan atau mengejar kerugian.</p>
+  </section>
+  <footer class="notice">Sumber data: LynxMetrics Spaceman API. Pembaruan otomatis setiap 15 detik. API key disimpan di server, bukan di halaman ini.</footer>
+</main>
+<script>
+  const $ = id => document.getElementById(id);
+  let rounds = [];
+  let lastId = null;
+  function fmtTime(v) {
+    if (!v) return "Waktu tidak tersedia";
+    const d = new Date(v);
+    return Number.isNaN(d.getTime()) ? v : d.toLocaleString("id-ID");
+  }
+  function render(r) {
+    if (!r) { $("status").textContent = "Belum ada putaran pada API"; return; }
+    const value = Number(r.data?.multiplier);
+    $("multiplier").textContent = Number.isFinite(value) ? value.toFixed(2) + "x" : "—";
+    const band = r.outcome || (value < 2 ? "low" : value < 10 ? "medium" : "high");
+    $("outcome").textContent = band === "low" ? "Di bawah 2x" : band === "medium" ? "2x–9.99x" : band === "high" ? "10x atau lebih" : band;
+    $("outcome").className = "pill " + band;
+    $("settled").textContent = "Putaran: " + (r.id || "—") + " · " + fmtTime(r.settledAt);
+    if (r.id && r.id !== lastId && Number.isFinite(value)) {
+      lastId = r.id;
+      rounds.unshift(value);
+      rounds = rounds.slice(0, 20);
+    }
+    const n = rounds.length;
+    $("count").textContent = n;
+    $("average").textContent = n ? (rounds.reduce((a,b)=>a+b,0)/n).toFixed(2)+"x" : "—";
+    $("highest").textContent = n ? Math.max(...rounds).toFixed(2)+"x" : "—";
+    $("history").innerHTML = n ? rounds.map(x => `<span class="chip ${x<2?'low':x<10?'medium':'high'}">${x.toFixed(2)}x</span>`).join("") : '<span class="muted">Belum ada riwayat.</span>';
+    if (n) {
+      const low = rounds.filter(x=>x<2).length;
+      const med = rounds.filter(x=>x>=2&&x<10).length;
+      const high = rounds.filter(x=>x>=10).length;
+      $("analysis").textContent = `Dalam ${n} hasil yang dimuat di sesi halaman ini: ${low} hasil di bawah 2x, ${med} hasil 2x–9.99x, dan ${high} hasil 10x atau lebih. Ini ringkasan historis, bukan sinyal prediksi.`;
+    }
+  }
+  async function loadLatest() {
+    $("refresh").disabled = true;
+    $("status").textContent = "Mengambil data…";
+    try {
+      const res = await fetch("/api/latest", {cache:"no-store"});
+      const body = await res.json();
+      if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
+      render(body.data);
+      $("status").textContent = "Terhubung · " + new Date().toLocaleTimeString("id-ID");
+    } catch (e) {
+      $("status").textContent = "Gagal: " + e.message;
+    } finally { $("refresh").disabled = false; }
+  }
+  $("refresh").addEventListener("click", loadLatest);
+  loadLatest();
+  setInterval(loadLatest, 15000);
+</script>
+</body>
+</html>
