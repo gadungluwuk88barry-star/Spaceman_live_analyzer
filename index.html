@@ -88,16 +88,66 @@ function saveRound(id, multiplier, settledAt) {
     const d = new Date(v);
     return Number.isNaN(d.getTime()) ? v : d.toLocaleString("id-ID");
   }
-  function render(r) {
-    if (!r) { $("status").textContent = "Belum ada putaran pada API"; return; }
-    const value = Number(r.data?.multiplier);
-    $("multiplier").textContent = Number.isFinite(value) ? value.toFixed(2) + "x" : "—";
-    const band = r.outcome || (value < 2 ? "low" : value < 10 ? "medium" : "high");
-    $("outcome").textContent = band === "low" ? "Di bawah 2x" : band === "medium" ? "2x–9.99x" : band === "high" ? "10x atau lebih" : band;
-    $("outcome").className = "pill " + band;
-    $("settled").textContent = "Putaran: " + (r.id || "—") + " · " + fmtTime(r.settledAt);
-    SaveRound()
-    }
+  
+function render(r) {
+  if (!r) {
+    $("status").textContent = "Belum ada putaran pada API";
+    return;
+  }
+
+  const value = Number(r.data?.multiplier);
+
+  $("multiplier").textContent =
+    Number.isFinite(value) ? value.toFixed(2) + "x" : "—";
+
+  const band = r.outcome ||
+    (value < 2 ? "low" : value < 10 ? "medium" : "high");
+
+  $("outcome").textContent =
+    band === "low" ? "Di bawah 2x" :
+    band === "medium" ? "2x–9.99x" :
+    band === "high" ? "10x atau lebih" : band;
+
+  $("outcome").className = "pill " + band;
+
+  $("settled").textContent =
+    "Putaran: " + (r.id || "—") + " · " + fmtTime(r.settledAt);
+
+  if (r.id && Number.isFinite(value)) {
+    saveRound(r.id, value, r.settledAt);
+  }
+
+  const n = rounds.length;
+
+  $("count").textContent = n;
+  $("average").textContent = n
+    ? (rounds.reduce((a,b) => a+b, 0) / n).toFixed(2) + "x"
+    : "—";
+
+  $("prediction").textContent = n
+    ? (rounds.reduce((a,b) => a+b, 0) / n).toFixed(2) + "x"
+    : "Menunggu data...";
+
+  $("highest").textContent = n
+    ? Math.max(...rounds).toFixed(2) + "x"
+    : "—";
+
+  $("history").innerHTML = n
+    ? rounds.map(x =>
+        `<span class="chip ${x<2?'low':x<10?'medium':'high'}">${x.toFixed(2)}x</span>`
+      ).join("")
+    : '<span class="muted">Belum ada riwayat.</span>';
+
+  if (n) {
+    const low = rounds.filter(x => x < 2).length;
+    const med = rounds.filter(x => x >= 2 && x < 10).length;
+    const high = rounds.filter(x => x >= 10).length;
+
+    $("analysis").textContent =
+      `Dalam ${n} hasil tersimpan: ${low} hasil di bawah 2x, ${med} hasil 2x–9.99x, dan ${high} hasil 10x atau lebih. Ini ringkasan historis, bukan sinyal prediksi.`;
+  }
+}
+
     const n = rounds.length;
     $("count").textContent = n;
     $("average").textContent = n ? (rounds.reduce((a,b)=>a+b,0)/n).toFixed(2)+"x" : "—";
