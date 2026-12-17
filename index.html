@@ -51,7 +51,7 @@
   </section>
 
   <section class="panel">
-    <h2>Analisis deskriptif</h2>
+    <h2>Estimasi Multiplier Berikutnya</h2>
     <p id="analysis" class="muted">Data akan dianalisis setelah hasil pertama diterima.</p>
     <p class="notice">Penting: hasil Spaceman bersifat acak. Riwayat dan statistik hanya menggambarkan putaran yang sudah terjadi, bukan memprediksi atau menjamin hasil putaran berikutnya. Jangan gunakan sebagai dasar taruhan atau mengejar kerugian.</p>
   </section>
@@ -82,6 +82,9 @@
     const n = rounds.length;
     $("count").textContent = n;
     $("average").textContent = n ? (rounds.reduce((a,b)=>a+b,0)/n).toFixed(2)+"x" : "—";
+    $("prediction").textContent = n
+  ? (rounds.reduce((a,b)=>a+b,0)/n).toFixed(2)+"x"
+  : "Menunggu data...";
     $("highest").textContent = n ? Math.max(...rounds).toFixed(2)+"x" : "—";
     $("history").innerHTML = n ? rounds.map(x => `<span class="chip ${x<2?'low':x<10?'medium':'high'}">${x.toFixed(2)}x</span>`).join("") : '<span class="muted">Belum ada riwayat.</span>';
     if (n) {
