@@ -59,8 +59,30 @@
 </main>
 <script>
   const $ = id => document.getElementById(id);
-  let rounds = [];
-  let lastId = null;
+  const STORAGE_KEY = "spaceman_history_v1";
+
+let saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+let rounds = saved.map(item => Number(item.multiplier));
+let lastId = saved.length ? saved[0].id : null;
+
+function saveRound(id, multiplier, settledAt) {
+  if (!id || !Number.isFinite(multiplier)) return;
+
+  const exists = saved.some(item => String(item.id) === String(id));
+  if (exists) return;
+
+  saved.unshift({
+    id: String(id),
+    multiplier,
+    settledAt
+  });
+
+  saved = saved.slice(0, 500);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(saved));
+
+  rounds = saved.map(item => Number(item.multiplier));
+}
+  
   function fmtTime(v) {
     if (!v) return "Waktu tidak tersedia";
     const d = new Date(v);
